@@ -3,6 +3,7 @@ import pytest
 # This file holds all shared fixtures for both /app and /ingestion tests.
 # Any fixture defined here is automatically available to all test files.
 
+
 @pytest.fixture
 def sample_youtube_analytics_response():
     """
@@ -14,10 +15,7 @@ def sample_youtube_analytics_response():
         "columnHeaders": [
             {"name": "video", "dataType": "STRING"},
             {"name": "views", "dataType": "INTEGER"},
-            {"name": "averageViewDuration", "dataType": "INTEGER"}
+            {"name": "averageViewDuration", "dataType": "INTEGER"},
         ],
-        "rows": [
-            ["abc123xyz", 1500, 240],
-            ["def456uvw", 800, 120]
-        ]
+        "rows": [["abc123xyz", 1500, 240], ["def456uvw", 800, 120]],
     }

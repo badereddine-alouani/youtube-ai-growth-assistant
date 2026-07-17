@@ -2,11 +2,12 @@ import os
 import psycopg
 from psycopg.rows import dict_row
 
+
 def get_db_connection():
     """
     Establishes a connection to the PostgreSQL database.
-    Returns a psycopg Connection object. 
-    
+    Returns a psycopg Connection object.
+
     Usage:
     with get_db_connection() as conn:
         with conn.cursor() as cur:
@@ -19,8 +20,10 @@ def get_db_connection():
         user = os.environ.get("POSTGRES_USER", "myuser")
         password = os.environ.get("POSTGRES_PASSWORD", "mypassword")
         db = os.environ.get("POSTGRES_DB", "youtube_growth_assistant")
-        host = os.environ.get("POSTGRES_HOST", "localhost") # localhost when running outside docker
+        host = os.environ.get(
+            "POSTGRES_HOST", "localhost"
+        )  # localhost when running outside docker
         db_url = f"postgresql://{user}:{password}@{host}:5432/{db}"
-        
+
     # dict_row makes fetchall() return a list of dictionaries instead of tuples
     return psycopg.connect(db_url, row_factory=dict_row)
