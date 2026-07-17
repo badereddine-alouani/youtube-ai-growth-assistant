@@ -3,3 +3,4 @@ uvicorn
 google-api-python-client
 psycopg[binary]
 pytest
+python-dotenv
