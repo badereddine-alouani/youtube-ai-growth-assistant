@@ -19,7 +19,6 @@ CREATE TABLE daily_metrics (
     watch_time_min       INTEGER,
     avg_view_duration_s  INTEGER,
     avg_view_percentage  NUMERIC(5,4),
-    relative_retention   NUMERIC(5,4),
     subscribers_gained   INTEGER,
     PRIMARY KEY (video_id, date)
 );

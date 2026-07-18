@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta
+
 from dotenv import load_dotenv
 from ingestion.utils import parse_duration
 from app.database import get_db_connection
@@ -78,11 +80,75 @@ def fetch_and_save_analytics():
     """
     Fetches daily metrics from the Analytics API and saves them to the DB.
     """
-    pass
+
+    _, youtube_analytics = get_youtube_services()
+
+    end_date = (datetime.now() - timedelta(days=2)).strftime("%Y-%m-%d")
+    start_date = (datetime.now() - timedelta(days=32)).strftime("%Y-%m-%d")
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT video_id FROM videos")
+            video_ids = [row["video_id"] for row in cur.fetchall()]
+
+            for video_id in video_ids:
+                try:
+                    response = (
+                        youtube_analytics.reports()
+                        .query(
+                            ids="channel==MINE",
+                            startDate=start_date,
+                            endDate=end_date,
+                            metrics="views,engagedViews,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained",
+                            dimensions="day",
+                            filters=f"video=={video_id}",
+                        )
+                        .execute()
+                    )
+
+                    headers = [col["name"] for col in response.get("columnHeaders", [])]
+                    rows = response.get("rows", [])
+
+                    for row in rows:
+                        data = dict(zip(headers, row))
+
+                        day = data["day"]
+                        views = data["views"]
+                        engaged_views = data["engagedViews"]
+                        watch_time_min = data["estimatedMinutesWatched"]
+                        avg_view_duration_s = data["averageViewDuration"]
+                        avg_view_percentage = data["averageViewPercentage"] / 100
+                        subscribers_gained = data["subscribersGained"]
+
+                        cur.execute(
+                            """INSERT INTO daily_metrics (video_id, date, views, engaged_views, watch_time_min, avg_view_duration_s, avg_view_percentage, subscribers_gained) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+    ON CONFLICT (video_id, date) DO UPDATE SET
+        views = EXCLUDED.views,
+        engaged_views = EXCLUDED.engaged_views,
+        watch_time_min = EXCLUDED.watch_time_min,
+        avg_view_duration_s = EXCLUDED.avg_view_duration_s,
+        avg_view_percentage = EXCLUDED.avg_view_percentage,
+        subscribers_gained = EXCLUDED.subscribers_gained""",
+                            (
+                                video_id,
+                                day,
+                                views,
+                                engaged_views,
+                                watch_time_min,
+                                avg_view_duration_s,
+                                avg_view_percentage,
+                                subscribers_gained,
+                            ),
+                        )
+                except Exception as e:
+                    print(f"Error fetching analytics for video {video_id}: {e}")
+                    continue
+
+            conn.commit()
 
 
 if __name__ == "__main__":
     print("Starting YouTube Ingestion...")
     fetch_and_save_videos()
-    # fetch_and_save_analytics()
+    fetch_and_save_analytics()
     print("Done!")
